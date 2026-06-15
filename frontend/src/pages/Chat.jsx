@@ -43,18 +43,24 @@ export default function Chat() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      while (true) {
+      let doneEventSeen = false;
+      let capturedSessionId = null;
+      outer: while (true) {
         const { done, value } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
         for (const line of lines) {
-          if (line.startsWith("event: done")) continue;
+          if (line.startsWith("event: done")) {
+            doneEventSeen = true;
+            continue;
+          }
           if (line.startsWith("data: ")) {
             const chunk = line.slice(6);
-            if (sessionId === null) {
-              // ignore — we'll capture session id from done event if needed
+            if (doneEventSeen) {
+              capturedSessionId = chunk;
+              break outer;
             }
             setMessages((prev) => {
               const copy = [...prev];
@@ -67,11 +73,8 @@ export default function Chat() {
           }
         }
       }
-      // capture session id from response header if not yet set
-      if (!sessionId) {
-        // We didn't capture it cleanly; the backend manages it. For new session,
-        // generate one on client to keep continuity.
-        setSessionId(crypto.randomUUID());
+      if (capturedSessionId && !sessionId) {
+        setSessionId(capturedSessionId);
       }
     } catch (e) {
       toast.error("Chat failed");

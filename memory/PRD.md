@@ -1,0 +1,60 @@
+# LifeReplay AI V2 — Product Requirements Document
+
+## Original Problem Statement
+User asked for a better version of LifeReplay AI (https://life-replay-a--kalyanirohit23.replit.app/), originally a Next.js + Supabase scaffold for "memory intelligence, storytelling, and career narrative generation." User chose defaults: React + FastAPI + MongoDB stack, GPT-5.2 (Emergent Universal LLM key), JWT email/password auth, cinematic dark luxury design.
+
+## Vision
+A cinematic vault for the moments that made you. Users write down memories (text + photo + mood + tags + date), build a timeline of their life, and converse with an AI that has "read" every memory they've ever saved.
+
+## Architecture
+- **Frontend**: React 19 + React Router + Tailwind + lucide-react + sonner (toasts) + framer-motion ready
+- **Backend**: FastAPI + motor (async MongoDB) + bcrypt + pyjwt + emergentintegrations
+- **AI**: GPT-5.2 via Emergent LLM key, streamed via Server-Sent Events
+- **Auth**: JWT (30-day) in localStorage; bcrypt password hashing
+- **Storage**: MongoDB collections — `users`, `memories`, `chat_sessions`
+
+## Design System
+- **Theme**: Nostalgic Cinematic (warm-tinted darks #0A0908 + amber gold #D4AF37)
+- **Typography**: Cormorant Garamond (serif headings) + Outfit (body) + JetBrains Mono
+- **Patterns**: Glassmorphism header on hero, Tetris bento grid for features, Control Room grid for dashboard, vertical timeline spine, mood-colored nodes
+
+## Core Features Implemented (Jan 2026)
+- ✅ Cinematic landing page (hero + bento features + how-it-works + pricing + CTA)
+- ✅ JWT email/password auth (register, login, /me, logout)
+- ✅ Memory CRUD: create with title/content/date/mood/tags/optional photo (base64)
+- ✅ Timeline view grouped by year with glowing mood-colored nodes
+- ✅ Dashboard with stats (memories, photos, AI conversations, mood range) + recent moments
+- ✅ Memory detail view with inline edit + delete
+- ✅ "Ask your life" — streaming GPT-5.2 chat with full memory context (RAG via system prompt)
+- ✅ Search across title/content/tags
+- ✅ Mobile bottom nav + desktop sidebar
+- ✅ data-testid on every interactive element
+
+## Personas
+- **Sara, 34, Reflective Saver**: Writes weekly memories with photos, asks the AI "what shaped me last year"
+- **Marco, 52, Legacy Keeper**: Building an archive for his children; values export & longevity
+- **Aria, 23, Mood Mapper**: Quick-tag mood and reread peaceful moments when anxious
+
+## Tech Endpoints
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+- `GET/POST /api/memories`, `GET/PATCH/DELETE /api/memories/{id}`
+- `GET /api/stats`
+- `POST /api/search`
+- `POST /api/ai/chat` (SSE), `GET /api/ai/sessions`, `GET /api/ai/sessions/{id}`
+
+## Backlog (P0/P1/P2)
+- **P1**: Voice notes (whisper-1 transcription)
+- **P1**: Time capsule emails (schedule a memory to resurface)
+- **P1**: Export to PDF book (Heirloom plan)
+- **P2**: Multi-photo per memory + drag-drop
+- **P2**: People graph (auto-extract names from content)
+- **P2**: Razorpay billing (Heirloom plan)
+- **P2**: Public read-only share links per memory
+- **P2**: Mobile PWA + offline draft
+
+## Testing Status
+- Backend: 100% (iteration_1.json)
+- Frontend: ~92% — chat SSE final session_id bug fixed post-test (Chat.jsx)
+- No mocks. Real Mongo + real GPT-5.2 streaming verified.
+
+## Last updated: Jan 2026
