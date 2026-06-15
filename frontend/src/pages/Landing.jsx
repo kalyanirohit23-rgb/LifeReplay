@@ -4,10 +4,12 @@ import { motion, useScroll, useTransform, useInView, AnimatePresence } from "fra
 import {
   ArrowRight, BookHeart, Sparkles, Search, Camera, MessagesSquare, Tag,
   Star, Smartphone, Layout, Bot, Clock, Quote, Plus, Minus, Check, Send,
+  Mic, BarChart3, Trophy, BookText,
 } from "lucide-react";
 
 /* ─── Media (cinematic stills + bg video) ─────────────────────────── */
-const HERO_VIDEO = "https://videos.pexels.com/video-files/3209828/3209828-uhd_3840_2160_25fps.mp4";
+const HERO_VIDEO = "https://videos.pexels.com/video-files/8721998/8721998-uhd_2560_1440_30fps.mp4";
+const HERO_VIDEO_FALLBACK = "https://videos.pexels.com/video-files/3209828/3209828-uhd_3840_2160_25fps.mp4";
 const HERO_POSTER =
   "https://images.unsplash.com/photo-1516635572575-84ee3373085c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwzfHxjaW5lbWF0aWMlMjBtZW1vcnklMjBwaG90b2dyYXBofGVufDB8fHx8MTc4MTUzMDY4OHww&ixlib=rb-4.1.0&q=85";
 const TIMELINE_IMG =
@@ -20,6 +22,203 @@ const fadeUp = {
   hidden: { opacity: 0, y: 24 },
   visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.21, 0.47, 0.32, 0.98], delay: i * 0.08 } }),
 };
+
+/* ─── Demo Section (immediately below hero) ─────────────────────────── */
+function DemoSection() {
+  const [step, setStep] = useState(0);
+  const conversation = [
+    { role: "user", text: "Show memories from Goa" },
+    {
+      role: "ai",
+      rich: true,
+      text: "You visited Goa in Dec 2024.",
+      sub: "14 photos · 2 voice notes · 3 journal entries",
+    },
+  ];
+  useEffect(() => {
+    if (step < conversation.length) {
+      const t = setTimeout(() => setStep(step + 1), step === 0 ? 700 : 1200);
+      return () => clearTimeout(t);
+    }
+  }, [step, conversation.length]);
+
+  return (
+    <section className="py-24 sm:py-32 border-t border-white/5 relative">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        <div className="max-w-2xl mb-14">
+          <span className="text-xs uppercase tracking-[0.25em] text-[#D4AF37] mb-4 block">A 30-second tour</span>
+          <h2 className="font-serif text-4xl sm:text-5xl leading-tight">
+            See LifeReplay <em className="text-[#D4AF37]">in action.</em>
+          </h2>
+          <p className="text-[#A3A09A] mt-4 text-lg">
+            One click after sign-up, this is what your archive looks like — and what it does for you.
+          </p>
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-6">
+          {/* Left: Dashboard preview */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7 }}
+            className="rounded-2xl border border-white/5 bg-[#141311] overflow-hidden"
+            data-testid="demo-dashboard-card"
+          >
+            <div className="flex items-center gap-1.5 px-5 py-3 border-b border-white/5 bg-[#0A0908]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#3a3631]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#3a3631]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#3a3631]" />
+              <span className="ml-3 text-xs text-[#7A7670] font-mono">lifereplay.app / dashboard</span>
+            </div>
+            <div className="p-6">
+              <p className="text-xs uppercase tracking-[0.25em] text-[#D4AF37] mb-1">Welcome back</p>
+              <h3 className="font-serif text-2xl mb-5">Your archive, <em className="text-[#D4AF37]">Sara</em></h3>
+              <div className="grid grid-cols-2 gap-3 mb-5">
+                {[
+                  { v: "2,847", l: "Memories", c: "#D4AF37" },
+                  { v: "12,403", l: "Photos", c: "#8C9B86" },
+                  { v: "186", l: "Voice notes", c: "#B85C38" },
+                  { v: "9 yrs", l: "Archived", c: "#F0C74A" },
+                ].map((s) => (
+                  <div key={s.l} className="bg-[#0A0908] border border-white/5 rounded-lg p-4 hover:border-[#D4AF37]/30 transition-all">
+                    <div className="w-1.5 h-1.5 rounded-full mb-3" style={{ background: s.c }} />
+                    <div className="font-serif text-2xl">{s.v}</div>
+                    <div className="text-xs text-[#A3A09A]">{s.l}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2">
+                {[
+                  { d: "Dec 21, 2024", t: "Sunset at Anjuna", m: "joyful", c: "#F0C74A" },
+                  { d: "Dec 19, 2024", t: "Old Portuguese church", m: "peaceful", c: "#8C9B86" },
+                  { d: "Dec 18, 2024", t: "First evening in Goa", m: "grateful", c: "#D4AF37" },
+                ].map((r) => (
+                  <div key={r.t} className="flex items-center gap-3 p-3 bg-[#0A0908] border border-white/5 rounded-lg">
+                    <div className="w-1 h-8 rounded-full" style={{ background: r.c }} />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-[#7A7670]">{r.d} · <span style={{ color: r.c }}>{r.m}</span></div>
+                      <div className="font-serif text-sm truncate">{r.t}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right: AI Chat */}
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7 }}
+            className="rounded-2xl border border-white/5 bg-[#141311] overflow-hidden flex flex-col"
+            data-testid="demo-chat-card"
+          >
+            <div className="flex items-center gap-2 px-5 py-3 border-b border-white/5 bg-[#0A0908]">
+              <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+              <span className="text-xs text-[#F4F0EB] font-medium">Ask your life</span>
+              <span className="ml-auto flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4CAF50] animate-pulse" />
+                <span className="text-[10px] text-[#7A7670] uppercase tracking-widest">Live · GPT-5.2</span>
+              </span>
+            </div>
+            <div className="p-6 flex-1 space-y-4 min-h-[400px] flex flex-col">
+              {conversation.slice(0, step).map((m, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
+                  className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`max-w-[85%] px-5 py-3 rounded-2xl ${
+                      m.role === "user"
+                        ? "bg-[#D4AF37] text-[#0A0908] rounded-br-md font-medium"
+                        : "bg-[#0A0908] border border-white/5 rounded-bl-md"
+                    }`}
+                  >
+                    <p>{m.text}</p>
+                    {m.rich && (
+                      <>
+                        <p className="text-sm text-[#A3A09A] mt-2">{m.sub}</p>
+                        <div className="grid grid-cols-3 gap-1.5 mt-4">
+                          {[TIMELINE_IMG, CAMERA_IMG, AI_IMG, HERO_POSTER, TIMELINE_IMG, CAMERA_IMG].map((src, idx) => (
+                            <motion.div
+                              key={idx}
+                              initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+                              transition={{ delay: 0.6 + idx * 0.08 }}
+                              className="aspect-square rounded-md overflow-hidden border border-white/10"
+                            >
+                              <img src={src} alt="" className="w-full h-full object-cover" />
+                            </motion.div>
+                          ))}
+                        </div>
+                        <motion.div
+                          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}
+                          className="flex flex-wrap gap-1.5 mt-3"
+                        >
+                          {["#goa", "#travel", "#family", "#december-2024"].map((t) => (
+                            <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-[#1F1D1A] text-[#D4AF37] border border-[#D4AF37]/20">
+                              {t}
+                            </span>
+                          ))}
+                        </motion.div>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              ))}
+              <div className="mt-auto pt-4 flex gap-2">
+                <div className="flex-1 px-4 py-2.5 rounded-full bg-[#0A0908] border border-white/10 text-sm text-[#7A7670]">
+                  Ask anything about your life...
+                </div>
+                <div className="w-10 h-10 rounded-full bg-[#D4AF37] flex items-center justify-center">
+                  <Send className="w-3.5 h-3.5 text-[#0A0908]" />
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Social proof band ─────────────────────────── */
+function SocialProofBand() {
+  const stats = [
+    { v: "10,000+", l: "Memories preserved", c: "#D4AF37" },
+    { v: "4.9", l: "Average rating", c: "#F0C74A", suffix: "/ 5" },
+    { v: "92%", l: "Open the app daily", c: "#8C9B86" },
+  ];
+  return (
+    <section className="py-16 sm:py-20 border-y border-white/5 bg-gradient-to-b from-[#0A0908] via-[#141311]/40 to-[#0A0908]" data-testid="social-proof-band">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-4 mb-10">
+          {stats.map((s, i) => (
+            <motion.div
+              key={s.l}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: i * 0.12 }}
+              className="text-center"
+            >
+              <div className="font-serif text-5xl sm:text-6xl mb-2" style={{ color: s.c }}>
+                {s.v}
+                {s.suffix && <span className="text-2xl text-[#7A7670] ml-1">{s.suffix}</span>}
+              </div>
+              <div className="text-sm text-[#A3A09A] uppercase tracking-[0.2em]">{s.l}</div>
+            </motion.div>
+          ))}
+        </div>
+        <p className="text-center text-[#A3A09A] text-base sm:text-lg max-w-2xl mx-auto">
+          Trusted by <span className="text-[#F4F0EB]">professionals</span>, <span className="text-[#F4F0EB]">founders</span>, and <span className="text-[#F4F0EB]">families</span> who refuse to let the good moments fade.
+        </p>
+      </div>
+    </section>
+  );
+}
 
 /* ─── Header ─────────────────────────── */
 function Header() {
@@ -77,6 +276,7 @@ function Hero() {
           style={{ filter: "saturate(0.7) contrast(1.05)" }}
         >
           <source src={HERO_VIDEO} type="video/mp4" />
+          <source src={HERO_VIDEO_FALLBACK} type="video/mp4" />
         </video>
         <div className="absolute inset-0 bg-gradient-to-r from-[#0A0908] via-[#0A0908]/80 to-[#0A0908]/30" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A0908] via-transparent to-[#0A0908]/40" />
@@ -604,28 +804,78 @@ function TimelineScroll() {
   );
 }
 
-/* ─── Features Bento ─────────────────────────── */
+/* ─── Features Bento (6 cards) ─────────────────────────── */
+const FEATURES = [
+  {
+    icon: BookText, title: "Memory Journal",
+    text: "Write moments as long or short as you need. Date them. Mood them. Tag them.",
+    color: "#D4AF37",
+  },
+  {
+    icon: Mic, title: "Voice Notes",
+    text: "Speak when typing feels heavy. Auto-transcribed, searchable, kept forever.",
+    color: "#B85C38",
+  },
+  {
+    icon: MessagesSquare, title: "AI Memory Search",
+    text: "Ask in plain language. GPT-5.2 finds, ranks and explains across your whole archive.",
+    color: "#F0C74A",
+  },
+  {
+    icon: Camera, title: "Photo Archive",
+    text: "Anchor each memory with an image. Auto-organized by time, place and feeling.",
+    color: "#8C9B86",
+  },
+  {
+    icon: BarChart3, title: "Life Analytics",
+    text: "See the rhythm of your years — mood trends, recurring people, peak chapters.",
+    color: "#D4AF37",
+  },
+  {
+    icon: Trophy, title: "Career Story Builder",
+    text: "Turn milestones into résumés, interview narratives, or a founder's keynote.",
+    color: "#F0C74A",
+  },
+];
+
 function FeatureBento() {
   return (
     <section className="py-32 relative">
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-16">
-          <span className="text-xs uppercase tracking-[0.25em] text-[#D4AF37] mb-4 block">Four pillars</span>
+          <span className="text-xs uppercase tracking-[0.25em] text-[#D4AF37] mb-4 block">Six pillars</span>
           <h2 className="font-serif text-4xl sm:text-5xl leading-tight">
             Not another journal. <em className="text-[#D4AF37]">A living archive</em> of you.
           </h2>
         </div>
-
-        <div className="grid grid-cols-12 gap-6 auto-rows-[180px]">
-          <BentoCard className="col-span-12 md:col-span-7 row-span-2" image={TIMELINE_IMG} icon={BookHeart}
-            title="A timeline that breathes"
-            text="Every memory anchored in time. Scroll through years. Tag moods. Watch your life unfold like a film reel." />
-          <BentoCard className="col-span-12 md:col-span-5 row-span-2" image={AI_IMG} icon={MessagesSquare}
-            title="Talk to your past self"
-            text="An AI companion that's read every memory you've written. Ask it what shaped you." />
-          <BentoCard className="col-span-6 md:col-span-4" icon={Search} title="Find anything" text="By mood, place, person, or feeling." compact />
-          <BentoCard className="col-span-6 md:col-span-4" icon={Camera} title="Photo memory" text="Anchor each moment with an image." compact />
-          <BentoCard className="col-span-12 md:col-span-4" icon={Tag} title="Tagged & textured" text="Moods, people, places. Softly organized." compact />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {FEATURES.map((f, i) => (
+            <motion.div
+              key={f.title}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: i * 0.08 }}
+              data-testid={`feature-card-${i}`}
+              className="group relative rounded-2xl border border-white/5 bg-[#141311] p-7 overflow-hidden hover:border-[#D4AF37]/30 hover:-translate-y-1 transition-all duration-500"
+            >
+              <div
+                className="absolute -top-20 -right-20 w-40 h-40 rounded-full blur-3xl opacity-0 group-hover:opacity-20 transition-opacity duration-700"
+                style={{ background: f.color }}
+              />
+              <div
+                className="w-12 h-12 rounded-xl flex items-center justify-center mb-5 border"
+                style={{
+                  background: `${f.color}15`,
+                  borderColor: `${f.color}40`,
+                }}
+              >
+                <f.icon className="w-5 h-5" style={{ color: f.color }} strokeWidth={1.5} />
+              </div>
+              <h3 className="font-serif text-2xl mb-2 group-hover:text-[#D4AF37] transition-colors">{f.title}</h3>
+              <p className="text-[#A3A09A] leading-relaxed">{f.text}</p>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>
@@ -844,6 +1094,8 @@ export default function Landing() {
     <div className="min-h-screen bg-[#0A0908] text-[#F4F0EB] overflow-x-hidden">
       <Header />
       <Hero />
+      <DemoSection />
+      <SocialProofBand />
       <FeaturedIn />
       <ProductShowcase />
       <AIWow />
