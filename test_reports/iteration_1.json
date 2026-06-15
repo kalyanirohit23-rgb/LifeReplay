@@ -1,0 +1,43 @@
+{
+  "summary": "Smoke-tested LifeReplay AI V2 backend and frontend. Auth, memory CRUD, stats, search, and GPT-5.2 SSE streaming chat all work end-to-end. Backend is healthy (100%). Frontend register -> dashboard -> create memory -> detail -> chat flow works; one visible bug: chat appends the session_id (from 'event: done' SSE line) onto the last AI message bubble.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "GET /api/ returns 200 ok",
+    "POST /api/auth/register returns JWT + user",
+    "POST /api/auth/login returns JWT",
+    "GET /api/auth/me returns current user with valid token",
+    "GET /api/auth/me without token returns 403 (Not authenticated)",
+    "POST /api/memories creates memory (schema uses memory_date, mood enum joyful/peaceful/bittersweet/nostalgic/proud/melancholic/grateful)",
+    "GET /api/memories lists; GET /api/memories/{id} fetches; PATCH updates",
+    "GET /api/stats returns total_memories, mood_breakdown, most_recent",
+    "POST /api/search returns memories matching title/content/tags",
+    "POST /api/ai/chat streams SSE chunks via GPT-5.2 with user memories as context (verified token-by-token streaming and contextual answer referencing saved memory)",
+    "Authorization enforced (403 without token on /api/memories)",
+    "Frontend landing page renders (Your life. Remembered forever.)",
+    "Register form submits and redirects to /app (after filling by index)",
+    "Dashboard renders stat cards (TOTAL/VISUAL/REPLAYS/RANGE) and recent moments",
+    "/app/new creates memory with title, content, mood picker; shows 'Memory saved' toast and redirects to /app/memory/{id}",
+    "Memory detail page shows title, date, mood, content, Edit + Delete buttons",
+    "/app/chat streams AI response that correctly references the user's saved memory",
+    "Sidebar shows signed-in user + Sign out"
+  ],
+  "failed": [
+    {
+      "area": "Frontend /app/chat - SSE parsing",
+      "issue": "After the AI streamed text completes, the chat session_id from the final 'event: done\\ndata: <session_id>' SSE frame is appended onto the last assistant bubble. Visible as e.g. '...along the way?f212abf0-d6ae-4970-b2d0-9d158cb97ddc' at the end of the AI message.",
+      "evidence": "Screenshot of /app/chat shows AI bubble ending with 'f212abf0-d6ae-4970-b2d0-9d158cb97ddc' (a UUID, matches chat session_id format). Likely cause: Chat.jsx fetch+reader loop treats every 'data:' line as a content chunk, including the one that follows 'event: done'.",
+      "priority": "MEDIUM"
+    }
+  ],
+  "action_items": [
+    "In /app/frontend/src/pages/Chat.jsx SSE reader: detect 'event: done' frames and stop appending the subsequent data line to the visible message (use it only as session_id, then break)."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "~92% (1 visible chat rendering bug, all flows functional)"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": {
+    "test_credentials_file": "Updated /app/memory/test_credentials.md with API test user (testuser+lr1781531351@example.com / TestPass123!).",
+    "schema_note": "Memory create body requires 'memory_date' (not 'date') and mood must be in [joyful, peaceful, bittersweet, nostalgic, proud, melancholic, grateful]. This matches the frontend, but worth surfacing.",
+    "mocked": "No mocks. Real Mongo, real Emergent LLM key, real GPT-5.2 streaming verified."
+  }
+}

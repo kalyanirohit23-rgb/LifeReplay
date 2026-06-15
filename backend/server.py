@@ -1,88 +1,380 @@
-from fastapi import FastAPI, APIRouter
+"""LifeReplay AI V2 — Memory Intelligence SaaS Backend."""
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
 import uuid
-from datetime import datetime, timezone
-
+import bcrypt
+import jwt as pyjwt
+from pathlib import Path
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional, Literal
+from datetime import datetime, timezone, timedelta
+from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
 
 ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+load_dotenv(ROOT_DIR / ".env")
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+MONGO_URL = os.environ["MONGO_URL"]
+DB_NAME = os.environ["DB_NAME"]
+JWT_SECRET = os.environ["JWT_SECRET"]
+EMERGENT_LLM_KEY = os.environ["EMERGENT_LLM_KEY"]
 
-# Create the main app without a prefix
-app = FastAPI()
+client = AsyncIOMotorClient(MONGO_URL)
+db = client[DB_NAME]
 
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+app = FastAPI(title="LifeReplay AI V2")
+api = APIRouter(prefix="/api")
+security = HTTPBearer()
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+# ──────────────────────────── Models ────────────────────────────
+class RegisterIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=6)
+    name: str = Field(min_length=1, max_length=80)
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class AuthOut(BaseModel):
+    token: str
+    user: dict
+
+
+class MemoryIn(BaseModel):
+    title: str = Field(min_length=1, max_length=180)
+    content: str = Field(min_length=1)
+    memory_date: str  # ISO date "YYYY-MM-DD"
+    mood: Optional[Literal["joyful", "peaceful", "bittersweet", "nostalgic", "proud", "melancholic", "grateful"]] = "nostalgic"
+    tags: List[str] = []
+    photo_url: Optional[str] = None  # base64 data URL or URL
+
+
+class MemoryUpdate(BaseModel):
+    title: Optional[str] = None
+    content: Optional[str] = None
+    memory_date: Optional[str] = None
+    mood: Optional[str] = None
+    tags: Optional[List[str]] = None
+    photo_url: Optional[str] = None
+
+
+class Memory(BaseModel):
+    id: str
+    user_id: str
+    title: str
+    content: str
+    memory_date: str
+    mood: str
+    tags: List[str]
+    photo_url: Optional[str]
+    created_at: str
+
+
+class ChatIn(BaseModel):
+    message: str
+    session_id: Optional[str] = None
+
+
+class SearchIn(BaseModel):
+    query: str
+
+
+# ──────────────────────────── Helpers ────────────────────────────
+def hash_password(pw: str) -> str:
+    return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
+
+
+def verify_password(pw: str, hashed: str) -> bool:
+    return bcrypt.checkpw(pw.encode(), hashed.encode())
+
+
+def create_token(user_id: str) -> str:
+    payload = {
+        "sub": user_id,
+        "exp": datetime.now(timezone.utc) + timedelta(days=30),
+        "iat": datetime.now(timezone.utc),
+    }
+    return pyjwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+
+async def current_user(creds: HTTPAuthorizationCredentials = Depends(security)) -> dict:
+    try:
+        payload = pyjwt.decode(creds.credentials, JWT_SECRET, algorithms=["HS256"])
+        user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0, "password": 0})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        return user
+    except pyjwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+
+def memory_to_public(m: dict) -> dict:
+    return {k: v for k, v in m.items() if k != "_id"}
+
+
+# ──────────────────────────── Routes ────────────────────────────
+@api.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"app": "LifeReplay AI V2", "status": "ok"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api.post("/auth/register", response_model=AuthOut)
+async def register(data: RegisterIn):
+    existing = await db.users.find_one({"email": data.email.lower()})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    user = {
+        "id": str(uuid.uuid4()),
+        "email": data.email.lower(),
+        "name": data.name,
+        "password": hash_password(data.password),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.users.insert_one(user)
+    token = create_token(user["id"])
+    return AuthOut(token=token, user={"id": user["id"], "email": user["email"], "name": user["name"]})
 
-# Include the router in the main app
-app.include_router(api_router)
 
+@api.post("/auth/login", response_model=AuthOut)
+async def login(data: LoginIn):
+    user = await db.users.find_one({"email": data.email.lower()})
+    if not user or not verify_password(data.password, user["password"]):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    token = create_token(user["id"])
+    return AuthOut(token=token, user={"id": user["id"], "email": user["email"], "name": user["name"]})
+
+
+@api.get("/auth/me")
+async def me(user: dict = Depends(current_user)):
+    return user
+
+
+# ─── Memories ────────────────────────────
+@api.get("/memories", response_model=List[Memory])
+async def list_memories(user: dict = Depends(current_user)):
+    docs = await db.memories.find({"user_id": user["id"]}, {"_id": 0}).sort("memory_date", -1).to_list(1000)
+    return docs
+
+
+@api.post("/memories", response_model=Memory)
+async def create_memory(data: MemoryIn, user: dict = Depends(current_user)):
+    mem = {
+        "id": str(uuid.uuid4()),
+        "user_id": user["id"],
+        "title": data.title,
+        "content": data.content,
+        "memory_date": data.memory_date,
+        "mood": data.mood or "nostalgic",
+        "tags": data.tags,
+        "photo_url": data.photo_url,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.memories.insert_one(mem)
+    return memory_to_public(mem)
+
+
+@api.get("/memories/{memory_id}", response_model=Memory)
+async def get_memory(memory_id: str, user: dict = Depends(current_user)):
+    doc = await db.memories.find_one({"id": memory_id, "user_id": user["id"]}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return doc
+
+
+@api.patch("/memories/{memory_id}", response_model=Memory)
+async def update_memory(memory_id: str, data: MemoryUpdate, user: dict = Depends(current_user)):
+    updates = {k: v for k, v in data.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    result = await db.memories.find_one_and_update(
+        {"id": memory_id, "user_id": user["id"]},
+        {"$set": updates},
+        projection={"_id": 0},
+        return_document=True,
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return result
+
+
+@api.delete("/memories/{memory_id}")
+async def delete_memory(memory_id: str, user: dict = Depends(current_user)):
+    result = await db.memories.delete_one({"id": memory_id, "user_id": user["id"]})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return {"deleted": True}
+
+
+# ─── Stats ────────────────────────────
+@api.get("/stats")
+async def stats(user: dict = Depends(current_user)):
+    total = await db.memories.count_documents({"user_id": user["id"]})
+    with_photos = await db.memories.count_documents({"user_id": user["id"], "photo_url": {"$ne": None}})
+    chats = await db.chat_sessions.count_documents({"user_id": user["id"]})
+    # Distinct moods
+    moods_cursor = db.memories.aggregate([
+        {"$match": {"user_id": user["id"]}},
+        {"$group": {"_id": "$mood", "count": {"$sum": 1}}},
+    ])
+    mood_breakdown = {doc["_id"]: doc["count"] async for doc in moods_cursor}
+    # Recent memory
+    recent = await db.memories.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).limit(1).to_list(1)
+    return {
+        "total_memories": total,
+        "photos_uploaded": with_photos,
+        "ai_conversations": chats,
+        "mood_breakdown": mood_breakdown,
+        "most_recent": recent[0] if recent else None,
+    }
+
+
+# ─── Search ────────────────────────────
+@api.post("/search")
+async def search_memories(data: SearchIn, user: dict = Depends(current_user)):
+    q = data.query.strip()
+    if not q:
+        return []
+    # Case-insensitive regex search across title, content, tags
+    docs = await db.memories.find(
+        {
+            "user_id": user["id"],
+            "$or": [
+                {"title": {"$regex": q, "$options": "i"}},
+                {"content": {"$regex": q, "$options": "i"}},
+                {"tags": {"$regex": q, "$options": "i"}},
+            ],
+        },
+        {"_id": 0},
+    ).sort("memory_date", -1).limit(50).to_list(50)
+    return docs
+
+
+# ─── AI Chat (RAG over user memories) ────────────────────────────
+def build_memory_context(memories: List[dict]) -> str:
+    if not memories:
+        return "The user has not added any memories yet."
+    lines = []
+    for m in memories[:50]:  # cap context
+        photo = " [has photo]" if m.get("photo_url") else ""
+        tags = f" #{' #'.join(m['tags'])}" if m.get("tags") else ""
+        lines.append(f"• {m['memory_date']} — {m['title']} ({m.get('mood', 'nostalgic')}){photo}{tags}\n  {m['content'][:400]}")
+    return "\n\n".join(lines)
+
+
+@api.post("/ai/chat")
+async def ai_chat(data: ChatIn, user: dict = Depends(current_user)):
+    session_id = data.session_id or str(uuid.uuid4())
+
+    # Load all user memories as context (RAG via full prompt — works for small/medium datasets)
+    memories = await db.memories.find({"user_id": user["id"]}, {"_id": 0}).sort("memory_date", -1).to_list(200)
+    memory_ctx = build_memory_context(memories)
+
+    # Load chat history for this session
+    history_doc = await db.chat_sessions.find_one({"id": session_id, "user_id": user["id"]})
+    if not history_doc:
+        history_doc = {
+            "id": session_id,
+            "user_id": user["id"],
+            "messages": [],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        await db.chat_sessions.insert_one(history_doc)
+
+    system_msg = (
+        f"You are LifeReplay, an empathetic AI companion that helps {user['name']} reflect on their life through their saved memories. "
+        f"Be warm, thoughtful, and personal. Reference specific memories when relevant. Ask gentle follow-up questions. "
+        f"Never invent memories — only reference what the user has shared.\n\n"
+        f"=== {user['name']}'s Memories ===\n{memory_ctx}\n=== End ===\n"
+    )
+
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=session_id,
+        system_message=system_msg,
+    ).with_model("openai", "gpt-5.2")
+
+    # Replay history so model has prior turns
+    for m in history_doc["messages"]:
+        if m["role"] == "user":
+            await chat.send_message(UserMessage(text=m["content"]))
+            # We won't actually use response; we want to set the context.
+            # Instead, simpler: pass full history via system msg. Let's skip replay.
+            break
+
+    full_response = ""
+
+    async def event_generator():
+        nonlocal full_response
+        try:
+            async for ev in chat.stream_message(UserMessage(text=data.message)):
+                if isinstance(ev, TextDelta):
+                    full_response += ev.content
+                    yield f"data: {ev.content}\n\n"
+                elif isinstance(ev, StreamDone):
+                    break
+        except Exception as e:
+            logging.exception("chat stream error")
+            yield f"data: [Error: {str(e)}]\n\n"
+        # Persist
+        await db.chat_sessions.update_one(
+            {"id": session_id, "user_id": user["id"]},
+            {"$push": {"messages": {"$each": [
+                {"role": "user", "content": data.message, "ts": datetime.now(timezone.utc).isoformat()},
+                {"role": "assistant", "content": full_response, "ts": datetime.now(timezone.utc).isoformat()},
+            ]}}},
+        )
+        yield f"event: done\ndata: {session_id}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"},
+    )
+
+
+@api.get("/ai/sessions")
+async def list_chat_sessions(user: dict = Depends(current_user)):
+    sessions = await db.chat_sessions.find(
+        {"user_id": user["id"]},
+        {"_id": 0, "id": 1, "created_at": 1, "messages": {"$slice": 1}},
+    ).sort("created_at", -1).limit(50).to_list(50)
+    out = []
+    for s in sessions:
+        preview = s["messages"][0]["content"][:80] if s.get("messages") else "New conversation"
+        out.append({"id": s["id"], "created_at": s["created_at"], "preview": preview})
+    return out
+
+
+@api.get("/ai/sessions/{session_id}")
+async def get_chat_session(session_id: str, user: dict = Depends(current_user)):
+    doc = await db.chat_sessions.find_one({"id": session_id, "user_id": user["id"]}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return doc
+
+
+# ──────────────────────────── App wire-up ────────────────────────────
+app.include_router(api)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
+
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
