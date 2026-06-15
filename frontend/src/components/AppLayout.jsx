@@ -1,5 +1,5 @@
 import { Outlet, NavLink, Link, useNavigate } from "react-router-dom";
-import { Home, BookOpen, Plus, MessagesSquare, Search, LogOut } from "lucide-react";
+import { Home, BookOpen, Plus, MessagesSquare, Search, LogOut, Shield } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 const NAV = [
@@ -18,6 +18,10 @@ export default function AppLayout() {
     navigate("/");
   };
 
+  const fullNav = user?.is_admin
+    ? [...NAV, { to: "/app/admin", label: "Admin", icon: Shield, testId: "nav-admin" }]
+    : NAV;
+
   return (
     <div className="min-h-screen bg-[#0A0908] text-[#F4F0EB] flex">
       {/* Sidebar */}
@@ -30,7 +34,7 @@ export default function AppLayout() {
           <span className="font-serif text-xl">LifeReplay</span>
         </Link>
         <nav className="flex-1 p-4 space-y-1">
-          {NAV.map((n) => (
+          {fullNav.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
@@ -67,8 +71,8 @@ export default function AppLayout() {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0A0908]/95 backdrop-blur-xl border-t border-white/10">
-        <div className="grid grid-cols-5">
-          {NAV.map((n) => (
+        <div className={`grid grid-cols-${fullNav.length}`} style={{ gridTemplateColumns: `repeat(${fullNav.length}, minmax(0, 1fr))` }}>
+          {fullNav.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}

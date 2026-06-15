@@ -1,7 +1,7 @@
 """LifeReplay AI V2 — Memory Intelligence SaaS Backend."""
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, PlainTextResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -23,6 +23,7 @@ MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 JWT_SECRET = os.environ["JWT_SECRET"]
 EMERGENT_LLM_KEY = os.environ["EMERGENT_LLM_KEY"]
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").lower()
 
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
@@ -88,6 +89,12 @@ class SearchIn(BaseModel):
     query: str
 
 
+class WaitlistIn(BaseModel):
+    email: EmailStr
+    name: Optional[str] = None
+    referrer: Optional[str] = None  # which CTA triggered it
+
+
 # ──────────────────────────── Helpers ────────────────────────────
 def hash_password(pw: str) -> str:
     return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
@@ -117,6 +124,12 @@ async def current_user(creds: HTTPAuthorizationCredentials = Depends(security)) 
         raise HTTPException(status_code=401, detail="Invalid token")
 
 
+async def current_admin(user: dict = Depends(current_user)) -> dict:
+    if not user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="Admin only")
+    return user
+
+
 def memory_to_public(m: dict) -> dict:
     return {k: v for k, v in m.items() if k != "_id"}
 
@@ -137,11 +150,12 @@ async def register(data: RegisterIn):
         "email": data.email.lower(),
         "name": data.name,
         "password": hash_password(data.password),
+        "is_admin": (data.email.lower() == ADMIN_EMAIL) if ADMIN_EMAIL else False,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.users.insert_one(user)
     token = create_token(user["id"])
-    return AuthOut(token=token, user={"id": user["id"], "email": user["email"], "name": user["name"]})
+    return AuthOut(token=token, user={"id": user["id"], "email": user["email"], "name": user["name"], "is_admin": user["is_admin"]})
 
 
 @api.post("/auth/login", response_model=AuthOut)
@@ -149,8 +163,15 @@ async def login(data: LoginIn):
     user = await db.users.find_one({"email": data.email.lower()})
     if not user or not verify_password(data.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    # Backfill admin flag if env was added after registration
+    if ADMIN_EMAIL and user["email"] == ADMIN_EMAIL and not user.get("is_admin"):
+        await db.users.update_one({"id": user["id"]}, {"$set": {"is_admin": True}})
+        user["is_admin"] = True
     token = create_token(user["id"])
-    return AuthOut(token=token, user={"id": user["id"], "email": user["email"], "name": user["name"]})
+    return AuthOut(
+        token=token,
+        user={"id": user["id"], "email": user["email"], "name": user["name"], "is_admin": user.get("is_admin", False)},
+    )
 
 
 @api.get("/auth/me")
@@ -363,6 +384,63 @@ async def get_chat_session(session_id: str, user: dict = Depends(current_user)):
 
 
 # ──────────────────────────── App wire-up ────────────────────────────
+# ─── Waitlist (public) ────────────────────────────
+@api.post("/waitlist")
+async def join_waitlist(data: WaitlistIn):
+    email = data.email.lower()
+    existing = await db.waitlist.find_one({"email": email})
+    if existing:
+        # Idempotent success — don't reveal duplicate explicitly to avoid email enumeration; UI shows friendly message
+        return {"status": "already_joined", "position": existing.get("position", 0)}
+    count = await db.waitlist.count_documents({})
+    entry = {
+        "id": str(uuid.uuid4()),
+        "email": email,
+        "name": data.name,
+        "referrer": data.referrer,
+        "position": count + 1,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.waitlist.insert_one(entry)
+    return {"status": "joined", "position": entry["position"]}
+
+
+# ─── Admin ────────────────────────────
+@api.get("/admin/waitlist")
+async def admin_list_waitlist(_: dict = Depends(current_admin)):
+    docs = await db.waitlist.find({}, {"_id": 0}).sort("position", 1).to_list(5000)
+    return {"total": len(docs), "entries": docs}
+
+
+@api.get("/admin/waitlist/export")
+async def admin_export_waitlist(_: dict = Depends(current_admin)):
+    docs = await db.waitlist.find({}, {"_id": 0}).sort("position", 1).to_list(50000)
+    lines = ["position,email,name,referrer,created_at"]
+    for d in docs:
+        def esc(v):
+            if v is None:
+                return ""
+            s = str(v).replace('"', '""')
+            return f'"{s}"' if "," in s or '"' in s else s
+        lines.append(",".join([esc(d.get("position")), esc(d.get("email")), esc(d.get("name")), esc(d.get("referrer")), esc(d.get("created_at"))]))
+    csv = "\n".join(lines)
+    return PlainTextResponse(
+        content=csv,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=lifereplay-waitlist.csv"},
+    )
+
+
+@api.get("/admin/stats")
+async def admin_stats(_: dict = Depends(current_admin)):
+    return {
+        "users": await db.users.count_documents({}),
+        "memories": await db.memories.count_documents({}),
+        "chat_sessions": await db.chat_sessions.count_documents({}),
+        "waitlist": await db.waitlist.count_documents({}),
+    }
+
+
 app.include_router(api)
 app.add_middleware(
     CORSMiddleware,

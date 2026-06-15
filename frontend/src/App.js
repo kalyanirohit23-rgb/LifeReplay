@@ -12,6 +12,8 @@ import NewMemory from "@/pages/NewMemory";
 import MemoryDetail from "@/pages/MemoryDetail";
 import Chat from "@/pages/Chat";
 import Search from "@/pages/Search";
+import Admin from "@/pages/Admin";
+import WaitlistModal from "@/components/WaitlistModal";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -41,6 +43,7 @@ function App() {
             },
           }}
         />
+        <WaitlistModal />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -58,6 +61,7 @@ function App() {
             <Route path="/app/memory/:id" element={<MemoryDetail />} />
             <Route path="/app/chat" element={<Chat />} />
             <Route path="/app/search" element={<Search />} />
+            <Route path="/app/admin" element={<Admin />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

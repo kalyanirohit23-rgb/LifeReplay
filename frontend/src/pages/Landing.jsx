@@ -4,8 +4,9 @@ import { motion, useScroll, useTransform, useInView, AnimatePresence } from "fra
 import {
   ArrowRight, BookHeart, Sparkles, Search, Camera, MessagesSquare, Tag,
   Smartphone, Layout, Bot, Clock, Quote, Plus, Minus, Check, Send,
-  Mic, BarChart3, Trophy, BookText,
+  Mic, BarChart3, Trophy, BookText, Mail,
 } from "lucide-react";
+import { openWaitlist } from "@/components/WaitlistModal";
 
 /* ─── Media (cinematic stills + bg video) ─────────────────────────── */
 const HERO_VIDEO = "https://videos.pexels.com/video-files/8721998/8721998-uhd_2560_1440_30fps.mp4";
@@ -263,13 +264,13 @@ function Header() {
           <Link to="/login" data-testid="header-login-link" className="text-sm text-[#A3A09A] hover:text-[#F4F0EB] px-3 py-2">
             Sign in
           </Link>
-          <Link
-            to="/register"
-            data-testid="header-register-link"
+          <button
+            onClick={() => openWaitlist("header")}
+            data-testid="header-waitlist-button"
             className="text-sm bg-[#D4AF37] text-[#0A0908] font-medium px-4 py-2 rounded-full hover:bg-[#F0C74A] glow-gold transition-all"
           >
-            Begin
-          </Link>
+            Join waitlist
+          </button>
         </div>
       </div>
     </header>
@@ -325,23 +326,23 @@ function Hero() {
 
             <motion.div
               initial="hidden" animate="visible" custom={3} variants={fadeUp}
-              className="flex items-center gap-4 mb-12"
+              className="flex flex-wrap items-center gap-3 mb-10"
             >
-              <Link
-                to="/register"
+              <button
+                onClick={() => openWaitlist("hero")}
                 data-testid="hero-cta-button"
                 className="group inline-flex items-center gap-2 bg-[#D4AF37] text-[#0A0908] px-7 py-3.5 rounded-full font-medium hover:bg-[#F0C74A] glow-gold transition-all"
               >
-                Start your archive
+                Join the waitlist
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <a
-                href="#showcase"
-                data-testid="hero-secondary-link"
-                className="text-sm text-[#A3A09A] hover:text-[#F4F0EB] underline underline-offset-4 decoration-[#D4AF37]/30 hover:decoration-[#D4AF37] transition-all px-3 py-3.5"
+              </button>
+              <Link
+                to="/register"
+                data-testid="hero-secondary-cta"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/15 text-[#F4F0EB] hover:border-[#D4AF37]/40 hover:text-[#D4AF37] transition-all text-sm"
               >
-                See what's inside
-              </a>
+                Try the demo
+              </Link>
             </motion.div>
 
             {/* Honest value props (replaces fabricated metrics) */}
@@ -465,7 +466,7 @@ const SHOWCASE = [
   { id: "dashboard", label: "Dashboard", icon: Layout, testId: "showcase-tab-dashboard" },
   { id: "ai", label: "AI Chat", icon: Bot, testId: "showcase-tab-ai" },
   { id: "timeline", label: "Timeline", icon: Clock, testId: "showcase-tab-timeline" },
-  { id: "mobile", label: "Mobile", icon: Smartphone, testId: "showcase-tab-mobile" },
+  { id: "archive", label: "Memory Archive", icon: Search, testId: "showcase-tab-archive" },
 ];
 
 function ProductShowcase() {
@@ -499,12 +500,12 @@ function ProductShowcase() {
           ))}
         </div>
 
-        <div className="relative rounded-3xl border border-white/5 bg-[#141311] overflow-hidden min-h-[560px]">
+        <div className="relative rounded-3xl border border-white/5 bg-[#0A0908] overflow-hidden">
           <AnimatePresence mode="wait">
-            {active === "dashboard" && <DashboardMockup key="d" />}
-            {active === "ai" && <AIMockup key="a" />}
-            {active === "timeline" && <TimelineMockup key="t" />}
-            {active === "mobile" && <MobileMockup key="m" />}
+            {active === "dashboard" && <ShotShell key="d" src="/screenshots/dashboard.jpg" label="Dashboard" />}
+            {active === "ai" && <ShotShell key="a" src="/screenshots/chat.jpg" label="Ask your life" />}
+            {active === "timeline" && <ShotShell key="t" src="/screenshots/timeline.jpg" label="Timeline" />}
+            {active === "archive" && <ShotShell key="r" src="/screenshots/search.jpg" label="Memory archive" />}
           </AnimatePresence>
         </div>
       </div>
@@ -512,6 +513,35 @@ function ProductShowcase() {
   );
 }
 
+function ShotShell({ src, label }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.4 }}
+      className="relative"
+      data-testid={`showcase-shot-${label.toLowerCase().replace(/\s+/g, "-")}`}
+    >
+      {/* Browser-like chrome */}
+      <div className="flex items-center gap-1.5 px-5 py-3 border-b border-white/5 bg-[#141311]">
+        <span className="w-2.5 h-2.5 rounded-full bg-[#3a3631]" />
+        <span className="w-2.5 h-2.5 rounded-full bg-[#3a3631]" />
+        <span className="w-2.5 h-2.5 rounded-full bg-[#3a3631]" />
+        <span className="ml-3 text-xs text-[#7A7670] font-mono">lifereplay.app · {label}</span>
+      </div>
+      <img
+        src={src}
+        alt={label}
+        loading="lazy"
+        className="w-full block"
+        style={{ maxHeight: "640px", objectFit: "cover", objectPosition: "top" }}
+      />
+    </motion.div>
+  );
+}
+
+/* Old mockup helpers kept as fallback (unused) */
 function MockShell({ children }) {
   return (
     <motion.div
@@ -978,12 +1008,19 @@ function Pricing() {
             <h3 className="font-serif text-2xl mb-1">Keeper</h3>
             <p className="text-[#A3A09A] text-sm mb-6">For starting your archive</p>
             <div className="font-serif text-5xl mb-6">Free</div>
-            <ul className="space-y-3 text-sm text-[#A3A09A]">
+            <ul className="space-y-3 text-sm text-[#A3A09A] mb-8">
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> Unlimited memories</li>
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> AI chat with your memories</li>
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> Photo attachments</li>
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> Mood & tag organization</li>
             </ul>
+            <button
+              onClick={() => openWaitlist("pricing-keeper")}
+              data-testid="pricing-keeper-cta"
+              className="w-full py-3 rounded-full border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all text-sm font-medium"
+            >
+              Join the waitlist
+            </button>
           </div>
           <div className="border border-[#D4AF37]/40 rounded-2xl p-10 bg-gradient-to-br from-[#141311] to-[#1F1D1A] relative glow-gold">
             <span className="absolute top-4 right-4 text-[10px] uppercase tracking-widest text-[#D4AF37] border border-[#D4AF37]/40 px-2 py-1 rounded-full">
@@ -992,12 +1029,19 @@ function Pricing() {
             <h3 className="font-serif text-2xl mb-1">Heirloom</h3>
             <p className="text-[#A3A09A] text-sm mb-6">A legacy edition</p>
             <div className="font-serif text-5xl mb-6">$9<span className="text-base text-[#A3A09A]">/mo</span></div>
-            <ul className="space-y-3 text-sm text-[#A3A09A]">
+            <ul className="space-y-3 text-sm text-[#A3A09A] mb-8">
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> Everything in Keeper</li>
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> Voice notes & transcription</li>
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> Export to PDF book</li>
               <li className="flex gap-2"><Check className="w-4 h-4 text-[#D4AF37] mt-0.5 shrink-0" /> Time capsule emails</li>
             </ul>
+            <button
+              onClick={() => openWaitlist("pricing-heirloom")}
+              data-testid="pricing-heirloom-cta"
+              className="w-full py-3 rounded-full bg-[#D4AF37] text-[#0A0908] hover:bg-[#F0C74A] transition-all text-sm font-medium"
+            >
+              Reserve early access
+            </button>
           </div>
         </div>
       </div>
@@ -1065,15 +1109,27 @@ function FinalCTA() {
         <Sparkles className="w-8 h-8 text-[#D4AF37] mx-auto mb-6" strokeWidth={1.5} />
         <h2 className="font-serif text-4xl sm:text-6xl mb-6 leading-tight">
           The story you'll wish you'd written. <br />
-          <em className="text-[#D4AF37]">Start it tonight.</em>
+          <em className="text-[#D4AF37]">Be there when it opens.</em>
         </h2>
-        <Link
-          to="/register"
-          data-testid="footer-cta-button"
-          className="inline-flex items-center gap-2 bg-[#D4AF37] text-[#0A0908] px-8 py-4 rounded-full font-medium hover:bg-[#F0C74A] glow-gold transition-all"
-        >
-          Begin your archive <ArrowRight className="w-4 h-4" />
-        </Link>
+        <p className="text-[#A3A09A] mb-10 max-w-xl mx-auto">
+          Early access is rolling out in small, careful waves. Join the waitlist — we'll save your seat.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            onClick={() => openWaitlist("footer-cta")}
+            data-testid="footer-cta-button"
+            className="inline-flex items-center gap-2 bg-[#D4AF37] text-[#0A0908] px-8 py-4 rounded-full font-medium hover:bg-[#F0C74A] glow-gold transition-all"
+          >
+            <Mail className="w-4 h-4" /> Join the waitlist
+          </button>
+          <Link
+            to="/register"
+            data-testid="footer-try-demo"
+            className="inline-flex items-center gap-2 px-6 py-4 rounded-full border border-white/15 text-[#A3A09A] hover:text-[#F4F0EB] hover:border-[#D4AF37]/40 transition-all text-sm"
+          >
+            Try the demo
+          </Link>
+        </div>
       </div>
     </section>
   );
