@@ -1,0 +1,120 @@
+{
+  "theme": "dark",
+  "archetype": "Luxury (Archetype 5)",
+  "concept": "Nostalgic Cinematic - A premium, deeply personal storytelling aesthetic combining deep warm-tinted darks with warm gold/amber accents to represent the value of memories. Avoids clinical tech-blue in favor of emotional resonance.",
+  "colors": {
+    "background": {
+      "primary": "#0A0908",
+      "secondary": "#141311",
+      "tertiary": "#1F1D1A"
+    },
+    "text": {
+      "primary": "#F4F0EB",
+      "secondary": "#A3A09A",
+      "tertiary": "#7A7670",
+      "accent": "#D4AF37"
+    },
+    "brand": {
+      "primary": "#D4AF37",
+      "primary_hover": "#F0C74A",
+      "secondary": "#8C9B86",
+      "accent": "#B85C38"
+    },
+    "border": {
+      "default": "rgba(255, 255, 255, 0.06)",
+      "hover": "rgba(212, 175, 55, 0.3)",
+      "focus": "rgba(212, 175, 55, 0.6)"
+    },
+    "status": {
+      "success": "#4CAF50",
+      "warning": "#FF9800",
+      "error": "#F44336",
+      "info": "#2196F3"
+    }
+  },
+  "typography": {
+    "font_families": {
+      "heading": "Cormorant Garamond",
+      "body": "Outfit",
+      "mono": "JetBrains Mono"
+    },
+    "sizes": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter leading-none",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-tight",
+      "h3": "text-xl sm:text-2xl tracking-tight leading-snug",
+      "h4": "text-lg sm:text-xl tracking-normal leading-snug",
+      "body_lg": "text-lg leading-relaxed",
+      "body": "text-base leading-relaxed",
+      "body_sm": "text-sm leading-normal",
+      "label": "text-xs uppercase tracking-[0.2em] font-semibold"
+    }
+  },
+  "spacing_and_layout": {
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "section_padding": "py-24 sm:py-32",
+    "gap": {
+      "sm": "gap-4",
+      "md": "gap-8",
+      "lg": "gap-12",
+      "xl": "gap-24"
+    },
+    "strategies": {
+      "marketing": "Mode A: The Tetris Grid. Asymmetric bento boxes for features, wide gaps (gap-8 to gap-12). Leave empty cells for negative space.",
+      "dashboard": "Mode B: The Control Room Grid. Tight gaps (gap-4 or gap-6), grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Every pixel utilized, 1px solid borders, flat backgrounds."
+    }
+  },
+  "surfaces": {
+    "marketing_header": "Crystal Glass: backdrop-blur-xl bg-[#0A0908]/70 border-b border-white/10 shadow-sm",
+    "dashboard_card": "Flat Solid: bg-[#141311] border border-white/5 rounded-xl shadow-sm hover:-translate-y-1 hover:shadow-lg transition-all duration-300",
+    "timeline_node": "Solid background with primary color glow, connected by 1px vertical line (border-white/10).",
+    "modal_overlay": "Crystal Glass: backdrop-blur-md bg-black/60",
+    "button_primary": "bg-[#D4AF37] text-[#0A0908] font-medium hover:bg-[#F0C74A] shadow-[0_0_15px_rgba(212,175,55,0.3)] transition-all",
+    "button_secondary": "bg-transparent border border-white/20 text-[#F4F0EB] hover:border-[#D4AF37] hover:text-[#D4AF37] transition-all"
+  },
+  "motion": {
+    "hover": "transition-all duration-300 ease-out",
+    "page_transition": "animate-in fade-in duration-500",
+    "staggered_list": "Delay rendering of list items by 100ms each for smooth entrance."
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "stroke-[1.5] text-current",
+    "instruction": "Use lucide-react (already installed). Keep icons subtle, acting as visual anchors rather than dominating the layout."
+  },
+  "media": {
+    "image_urls": {
+      "hero_background": {
+        "url": "https://images.unsplash.com/photo-1516635572575-84ee3373085c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwzfHxjaW5lbWF0aWMlMjBtZW1vcnklMjBwaG90b2dyYXBofGVufDB8fHx8MTc4MTUzMDY4OHww&ixlib=rb-4.1.0&q=85",
+        "description": "Negative films in front of window, providing a nostalgic, memory-evoking cinematic background."
+      },
+      "feature_timeline": {
+        "url": "https://images.unsplash.com/photo-1583147061993-f75642d915a8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwyfHxjaW5lbWF0aWMlMjBtZW1vcnklMjBwaG90b2dyYXBofGVufDB8fHx8MTc4MTUzMDY4OHww&ixlib=rb-4.1.0&q=85",
+        "description": "Vintage polaroid/photograph aesthetic."
+      },
+      "ai_chat_feature": {
+        "url": "https://images.pexels.com/photos/10325707/pexels-photo-10325707.png?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Abstract data visualization representing the AI semantic search and neural memory connection."
+      },
+      "storytelling_camera": {
+        "url": "https://images.unsplash.com/photo-1628657485319-5865d0f2791d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwxfHxjaW5lbWF0aWMlMjBtZW1vcnklMjBwaG90b2dyYXBofGVufDB8fHx8MTc4MTUzMDY4N3ww&ixlib=rb-4.1.0&q=85",
+        "description": "Woman holding black and silver camera."
+      }
+    }
+  },
+  "components": {
+    "instructions_to_main_agent": [
+      "Use purely HTML/Tailwind for the landing page layout to achieve the asymmetric 'Tetris Grid'. Avoid Shadcn cards for the marketing site.",
+      "Use Shadcn UI components heavily for the dashboard (Cards, Forms, Tables, Dialogs), but strip default Vercel/Stripe looks and apply the Flat Solid surface strategy.",
+      "Override Shadcn card default borders with border-white/5 and bg-[#141311].",
+      "For the Timeline Memory UI: Create a vertical timeline layout using pure CSS/Tailwind flex/grid. The central spine should be border-white/10, with memory nodes glowing via drop-shadow-sm of the brand primary color.",
+      "Ensure all interactive elements have a `data-testid` attribute (kebab-case, role-based).",
+      "Always explicitly set hover text colors (e.g., hover:bg-[#D4AF37] hover:text-[#0A0908]).",
+      "For hero image overlay, use bg-gradient-to-r from-[#0A0908]/90 via-[#0A0908]/60 to-transparent. DO NOT blanket the image with flat black.",
+      "Add glassmorphism header navigation over the hero section."
+    ]
+  },
+  "accessibility": {
+    "contrast": "Ensure minimum 4.5:1 ratio for body text and 3:1 for large text. The primary brand color (#D4AF37) against the dark background (#0A0908) passes AA.",
+    "testing_attributes": "All buttons, inputs, links, and actionable cards MUST include data-testid. Examples: data-testid='hero-cta-button', data-testid='memory-timeline-card'."
+  }
+}
