@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { motion, useScroll, useTransform, useInView, AnimatePresence } from "framer-motion";
 import {
   ArrowRight, BookHeart, Sparkles, Search, Camera, MessagesSquare, Tag,
-  Star, Smartphone, Layout, Bot, Clock, Quote, Plus, Minus, Check, Send,
+  Smartphone, Layout, Bot, Clock, Quote, Plus, Minus, Check, Send,
   Mic, BarChart3, Trophy, BookText,
 } from "lucide-react";
 
@@ -184,37 +184,50 @@ function DemoSection() {
   );
 }
 
-/* ─── Social proof band ─────────────────────────── */
+/* ─── Promise band (honest replacement for fabricated stats) ─────────────────────────── */
 function SocialProofBand() {
-  const stats = [
-    { v: "10,000+", l: "Memories preserved", c: "#D4AF37" },
-    { v: "4.9", l: "Average rating", c: "#F0C74A", suffix: "/ 5" },
-    { v: "92%", l: "Open the app daily", c: "#8C9B86" },
+  const pillars = [
+    {
+      title: "Private by design",
+      text: "Only you ever see your memories. Encrypted at rest, never used for training.",
+      color: "#D4AF37",
+    },
+    {
+      title: "AI-powered insights",
+      text: "GPT-5.2 answers strictly from your archive — never invents, never embellishes.",
+      color: "#8C9B86",
+    },
+    {
+      title: "Built for life stories",
+      text: "Not a productivity app. A vault for the moments that made you who you are.",
+      color: "#B85C38",
+    },
   ];
   return (
-    <section className="py-16 sm:py-20 border-y border-white/5 bg-gradient-to-b from-[#0A0908] via-[#141311]/40 to-[#0A0908]" data-testid="social-proof-band">
+    <section
+      className="py-20 sm:py-24 border-y border-white/5 bg-gradient-to-b from-[#0A0908] via-[#141311]/40 to-[#0A0908]"
+      data-testid="social-proof-band"
+    >
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-4 mb-10">
-          {stats.map((s, i) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6">
+          {pillars.map((p, i) => (
             <motion.div
-              key={s.l}
-              initial={{ opacity: 0, y: 20 }}
+              key={p.title}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.12 }}
-              className="text-center"
+              transition={{ duration: 0.6, delay: i * 0.12 }}
+              className="text-center md:text-left"
             >
-              <div className="font-serif text-5xl sm:text-6xl mb-2" style={{ color: s.c }}>
-                {s.v}
-                {s.suffix && <span className="text-2xl text-[#7A7670] ml-1">{s.suffix}</span>}
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4 mx-auto md:mx-0 border"
+                style={{ background: `${p.color}15`, borderColor: `${p.color}40` }}>
+                <Check className="w-4 h-4" style={{ color: p.color }} strokeWidth={2.5} />
               </div>
-              <div className="text-sm text-[#A3A09A] uppercase tracking-[0.2em]">{s.l}</div>
+              <h3 className="font-serif text-2xl mb-2" style={{ color: p.color }}>{p.title}</h3>
+              <p className="text-[#A3A09A] leading-relaxed">{p.text}</p>
             </motion.div>
           ))}
         </div>
-        <p className="text-center text-[#A3A09A] text-base sm:text-lg max-w-2xl mx-auto">
-          Trusted by <span className="text-[#F4F0EB]">professionals</span>, <span className="text-[#F4F0EB]">founders</span>, and <span className="text-[#F4F0EB]">families</span> who refuse to let the good moments fade.
-        </p>
       </div>
     </section>
   );
@@ -298,17 +311,16 @@ function Hero() {
               data-testid="hero-headline"
               className="font-serif text-5xl sm:text-6xl lg:text-7xl leading-[0.95] tracking-tight mb-6"
             >
-              Your life. <br />
-              <em className="text-[#D4AF37] not-italic">Remembered</em>{" "}
-              <span className="italic font-light">forever.</span>
+              An AI that <em className="text-[#D4AF37] not-italic">remembers</em> <br />
+              your life <span className="italic font-light">— so you don't have to.</span>
             </motion.h1>
 
             <motion.p
               initial="hidden" animate="visible" custom={2} variants={fadeUp}
               className="text-xl text-[#A3A09A] max-w-xl leading-relaxed mb-10"
             >
-              A cinematic vault for the moments that made you. Write, capture, and converse with an
-              AI that has read every chapter of your life.
+              Write moments. Anchor photos. Tag the people who shaped you.
+              Then ask LifeReplay anything about your life — it answers from the archive only you can see.
             </motion.p>
 
             <motion.div
@@ -332,32 +344,22 @@ function Hero() {
               </a>
             </motion.div>
 
-            {/* Social proof */}
+            {/* Honest value props (replaces fabricated metrics) */}
             <motion.div
               initial="hidden" animate="visible" custom={4} variants={fadeUp}
-              className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-8"
-              data-testid="hero-social-proof"
+              className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-[#A3A09A]"
+              data-testid="hero-value-props"
             >
-              <div className="flex items-center gap-3">
-                <div className="flex -space-x-2">
-                  {["#D4AF37", "#8C9B86", "#B85C38", "#F0C74A"].map((c, i) => (
-                    <div key={i} className="w-8 h-8 rounded-full border-2 border-[#0A0908]" style={{ background: c }} />
-                  ))}
-                </div>
-                <div className="text-sm">
-                  <div className="text-[#F4F0EB]">Trusted by <span className="text-[#D4AF37] font-medium">10,000+</span></div>
-                  <div className="text-xs text-[#7A7670]">memory keepers</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="flex gap-0.5">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-[#D4AF37] text-[#D4AF37]" />
-                  ))}
-                </div>
-                <span className="text-sm text-[#F4F0EB] font-medium">4.9</span>
-                <span className="text-xs text-[#7A7670]">/ 5</span>
-              </div>
+              {[
+                "Private by design",
+                "AI-powered insights",
+                "Built for life stories",
+              ].map((v) => (
+                <span key={v} className="inline-flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#D4AF37]" strokeWidth={2.5} />
+                  {v}
+                </span>
+              ))}
             </motion.div>
           </div>
 
