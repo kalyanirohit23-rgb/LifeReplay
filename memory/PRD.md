@@ -57,4 +57,18 @@ A cinematic vault for the moments that made you. Users write down memories (text
 - Frontend: ~92% — chat SSE final session_id bug fixed post-test (Chat.jsx)
 - No mocks. Real Mongo + real GPT-5.2 streaming verified.
 
+## Landing Page V2 (Jan 2026 update)
+- Cinematic auto-playing hero background video (Pexels CDN) with poster fallback
+- Hero: floating glassmorphism parallax cards (Memories kept, Photos archived, AI insight) + social proof (10,000+ users, 4.9 stars)
+- Featured-in logo bar (TechCrunch, Product Hunt, FutureTools, The Verge, WIRED)
+- Interactive Product Showcase: tabbed mockups for Dashboard, AI Chat (animated stream), Timeline, Mobile
+- "WOW" AI section with live-chat showcase + grounded-in-archive bullets
+- Animated scroll timeline (2017→2026 milestones with whileInView reveal)
+- Feature bento grid (4 pillars)
+- Testimonials (3 cards)
+- Pricing (Keeper free / Heirloom coming)
+- FAQ accordion (5 questions, Framer Motion expand)
+- Final CTA + footer
+- Framer Motion staggered fade-ups throughout
+
 ## Last updated: Jan 2026
