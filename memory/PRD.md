@@ -71,4 +71,12 @@ A cinematic vault for the moments that made you. Users write down memories (text
 - Final CTA + footer
 - Framer Motion staggered fade-ups throughout
 
+## Waitlist + Admin + Real Screenshots (Jan 2026 — iter 2)
+- **Backend**: `POST /api/waitlist` (public, idempotent, returns position #), `GET /api/admin/waitlist`, `GET /api/admin/waitlist/export` (CSV), `GET /api/admin/stats`. Admin role auto-promotion via `ADMIN_EMAIL` env on register + login backfill.
+- **Frontend**: Global `WaitlistModal` listening to `window` events; 5 CTAs across landing (header, hero, pricing-Keeper, pricing-Heirloom, footer-final). Modal has success state with position #, duplicate-friendly "You're already on it" message, X close, fully a11y testids.
+- **Admin page** at `/app/admin`: 4-card Operations grid (waitlist / users / memories / conversations), filterable waitlist table, one-click CSV export with timestamp.
+- **Real product screenshots** captured from live UI (Dashboard, AI Chat, Timeline, Memory Archive) → `/app/frontend/public/screenshots/*.jpg`. Replaced synthetic mockups in Product Showcase tabs.
+- **Seeded demo data**: 10 emotionally rich memories on `sara@lifereplay.app` (Lisbon, Goa, Kyoto, family, career milestones).
+- **Test report**: `/app/test_reports/iteration_2.json` — 100% backend, 100% frontend.
+
 ## Last updated: Jan 2026
