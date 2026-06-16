@@ -1,0 +1,139 @@
+// LifeReplay data model.
+// Dev uses SQLite (zero-config). For production, switch `provider` to "postgresql"
+// and set DATABASE_URL accordingly — the schema is written to be Postgres-compatible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  displayName  String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships    Membership[]
+  createdMemories Memory[]   @relation("MemoryCreatedBy")
+  sentInvites    Invitation[] @relation("InvitationInvitedBy")
+}
+
+// A Space is a shared library of memories (e.g. a personal vault or a family group).
+// Family sharing (phase 3) works by adding Memberships to a Space.
+model Space {
+  id        String   @id @default(cuid())
+  name      String
+  isPersonal Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships Membership[]
+  memories    Memory[]
+  invitations Invitation[]
+}
+
+model Membership {
+  id      String @id @default(cuid())
+  spaceId String
+  userId  String
+  role    String // OWNER | EDITOR | VIEWER
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([spaceId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id          String   @id @default(cuid())
+  spaceId     String
+  email       String
+  role        String // EDITOR | VIEWER
+  token       String   @unique
+  status      String   @default("PENDING") // PENDING | ACCEPTED | REVOKED
+  invitedById String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  space     Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  invitedBy User  @relation("InvitationInvitedBy", fields: [invitedById], references: [id])
+
+  @@index([spaceId])
+  @@index([email])
+}
+
+model Memory {
+  id          String   @id @default(cuid())
+  spaceId     String
+  createdById String
+  title       String
+  description String?
+  occurredAt  DateTime
+  location    String?
+  tags        String   @default("") // comma-separated; normalized via helpers
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  space     Space        @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdBy User         @relation("MemoryCreatedBy", fields: [createdById], references: [id])
+  media     MediaAsset[]
+  embedding MemoryEmbedding?
+
+  // Relationship links (phase 5).
+  linksFrom MemoryLink[] @relation("LinkFrom")
+  linksTo   MemoryLink[] @relation("LinkTo")
+
+  @@index([spaceId, occurredAt])
+}
+
+model MediaAsset {
+  id              String   @id @default(cuid())
+  memoryId        String
+  type            String // IMAGE | VIDEO | AUDIO | DOCUMENT
+  storageKey      String // key within the storage backend
+  thumbnailKey    String?
+  mimeType        String
+  sizeBytes       Int
+  width           Int?
+  height          Int?
+  durationSeconds Float?
+  extractedText   String? // OCR / transcription (phase 8)
+  createdAt       DateTime @default(now())
+
+  memory Memory @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+
+  @@index([memoryId])
+}
+
+// Vector embedding for semantic search (phase 2). Stored as JSON array of floats
+// for SQLite portability; a Postgres deployment can migrate to pgvector.
+model MemoryEmbedding {
+  memoryId  String   @id
+  model     String
+  vector    String // JSON-encoded number[]
+  updatedAt DateTime @updatedAt
+
+  memory Memory @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+}
+
+// Directed, typed relationship between two memories (phase 5).
+model MemoryLink {
+  id       String @id @default(cuid())
+  fromId   String
+  toId     String
+  relation String @default("RELATED")
+
+  from Memory @relation("LinkFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   Memory @relation("LinkTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, relation])
+}
