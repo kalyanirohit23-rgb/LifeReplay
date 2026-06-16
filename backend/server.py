@@ -1,5 +1,5 @@
 """LifeReplay AI V2 — Memory Intelligence SaaS Backend."""
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import StreamingResponse, PlainTextResponse
 from dotenv import load_dotenv
@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional, Literal
 from datetime import datetime, timezone, timedelta
 from emergentintegrations.llm.chat import LlmChat, UserMessage, TextDelta, StreamDone
+from emergentintegrations.llm.openai import OpenAISpeechToText
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -57,6 +58,7 @@ class MemoryIn(BaseModel):
     mood: Optional[Literal["joyful", "peaceful", "bittersweet", "nostalgic", "proud", "melancholic", "grateful"]] = "nostalgic"
     tags: List[str] = []
     photo_url: Optional[str] = None  # base64 data URL or URL
+    voice: Optional[dict] = None  # { audio_data, transcript, duration_ms, mime_type }
 
 
 class MemoryUpdate(BaseModel):
@@ -66,6 +68,7 @@ class MemoryUpdate(BaseModel):
     mood: Optional[str] = None
     tags: Optional[List[str]] = None
     photo_url: Optional[str] = None
+    voice: Optional[dict] = None
 
 
 class Memory(BaseModel):
@@ -77,6 +80,7 @@ class Memory(BaseModel):
     mood: str
     tags: List[str]
     photo_url: Optional[str]
+    voice: Optional[dict] = None
     created_at: str
 
 
@@ -197,6 +201,7 @@ async def create_memory(data: MemoryIn, user: dict = Depends(current_user)):
         "mood": data.mood or "nostalgic",
         "tags": data.tags,
         "photo_url": data.photo_url,
+        "voice": data.voice,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.memories.insert_one(mem)
@@ -264,7 +269,6 @@ async def search_memories(data: SearchIn, user: dict = Depends(current_user)):
     q = data.query.strip()
     if not q:
         return []
-    # Case-insensitive regex search across title, content, tags
     docs = await db.memories.find(
         {
             "user_id": user["id"],
@@ -272,11 +276,56 @@ async def search_memories(data: SearchIn, user: dict = Depends(current_user)):
                 {"title": {"$regex": q, "$options": "i"}},
                 {"content": {"$regex": q, "$options": "i"}},
                 {"tags": {"$regex": q, "$options": "i"}},
+                {"voice.transcript": {"$regex": q, "$options": "i"}},
             ],
         },
         {"_id": 0},
     ).sort("memory_date", -1).limit(50).to_list(50)
     return docs
+
+
+# ─── Voice transcription ────────────────────────────
+@api.post("/voice/transcribe")
+async def transcribe_voice(
+    audio: UploadFile = File(...),
+    user: dict = Depends(current_user),
+):
+    """Accept an audio file (webm/wav/mp3/m4a), return transcript via Whisper-1."""
+    allowed = {"audio/webm", "audio/wav", "audio/mpeg", "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/ogg"}
+    if audio.content_type and audio.content_type.split(";")[0] not in allowed:
+        # Continue anyway — browsers send odd subtypes — Whisper will validate
+        logging.info(f"voice upload content-type: {audio.content_type}")
+
+    audio_bytes = await audio.read()
+    if len(audio_bytes) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio file too large (max 25MB)")
+    if len(audio_bytes) < 200:
+        raise HTTPException(status_code=400, detail="Audio file too small")
+
+    # emergentintegrations expects a file-like with name attribute matching extension
+    import io
+    ext = "webm"
+    if audio.filename and "." in audio.filename:
+        ext = audio.filename.rsplit(".", 1)[1].lower()
+    elif audio.content_type:
+        ct = audio.content_type.split(";")[0]
+        if "wav" in ct: ext = "wav"
+        elif "mpeg" in ct or "mp3" in ct: ext = "mp3"
+        elif "mp4" in ct or "m4a" in ct: ext = "m4a"
+        elif "ogg" in ct: ext = "ogg"
+
+    buf = io.BytesIO(audio_bytes)
+    buf.name = f"voice.{ext}"
+
+    try:
+        stt = OpenAISpeechToText(api_key=EMERGENT_LLM_KEY)
+        response = await stt.transcribe(file=buf, model="whisper-1", response_format="json")
+        transcript = (response.text or "").strip()
+    except Exception as e:
+        logging.exception("whisper transcription failed")
+        raise HTTPException(status_code=502, detail=f"Transcription failed: {str(e)[:200]}")
+
+    return {"transcript": transcript, "bytes": len(audio_bytes), "mime_type": audio.content_type or f"audio/{ext}"}
 
 
 # ─── AI Chat (RAG over user memories) ────────────────────────────
@@ -287,7 +336,10 @@ def build_memory_context(memories: List[dict]) -> str:
     for m in memories[:50]:  # cap context
         photo = " [has photo]" if m.get("photo_url") else ""
         tags = f" #{' #'.join(m['tags'])}" if m.get("tags") else ""
-        lines.append(f"• {m['memory_date']} — {m['title']} ({m.get('mood', 'nostalgic')}){photo}{tags}\n  {m['content'][:400]}")
+        voice_t = ""
+        if m.get("voice") and m["voice"].get("transcript"):
+            voice_t = f"\n  Voice note: \"{m['voice']['transcript'][:300]}\""
+        lines.append(f"• {m['memory_date']} — {m['title']} ({m.get('mood', 'nostalgic')}){photo}{tags}\n  {m['content'][:400]}{voice_t}")
     return "\n\n".join(lines)
 
 

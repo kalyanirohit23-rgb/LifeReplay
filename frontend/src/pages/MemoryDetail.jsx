@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { ArrowLeft, Trash2, Pencil, Save, X } from "lucide-react";
+import VoiceRecorder from "@/components/VoiceRecorder";
 
 const MOODS = ["joyful", "peaceful", "bittersweet", "nostalgic", "proud", "melancholic", "grateful"];
 
@@ -38,6 +39,7 @@ export default function MemoryDetail() {
         memory_date: form.memory_date,
         mood: form.mood,
         tags,
+        voice: form.voice ?? null,
       });
       setMemory(data);
       setForm(data);
@@ -154,6 +156,10 @@ export default function MemoryDetail() {
             data-testid="edit-content-input"
             className="w-full bg-[#141311] border border-white/10 rounded-lg px-4 py-3 leading-relaxed"
           />
+          <div>
+            <label className="text-xs uppercase tracking-[0.2em] text-[#7A7670] block mb-3">Voice note</label>
+            <VoiceRecorder value={form.voice} onChange={(v) => setForm({ ...form, voice: v })} />
+          </div>
         </div>
       ) : (
         <>
@@ -173,6 +179,11 @@ export default function MemoryDetail() {
             </div>
           )}
           <p className="prose-memory text-lg" data-testid="memory-content-display">{memory.content}</p>
+          {memory.voice && (
+            <div className="mt-8">
+              <VoiceRecorder value={memory.voice} onChange={() => {}} readOnly />
+            </div>
+          )}
         </>
       )}
     </div>

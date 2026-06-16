@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Camera, X, ArrowLeft, Sparkles } from "lucide-react";
+import VoiceRecorder from "@/components/VoiceRecorder";
 
 const MOODS = ["joyful", "peaceful", "bittersweet", "nostalgic", "proud", "melancholic", "grateful"];
 const MOOD_COLOR = {
@@ -24,6 +25,7 @@ export default function NewMemory() {
   const [mood, setMood] = useState("nostalgic");
   const [tagsInput, setTagsInput] = useState("");
   const [photo, setPhoto] = useState(null);
+  const [voice, setVoice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const onFile = (e) => {
@@ -54,6 +56,7 @@ export default function NewMemory() {
         mood,
         tags,
         photo_url: photo,
+        voice,
       });
       toast.success("Memory saved");
       navigate(`/app/memory/${data.id}`);
@@ -174,6 +177,11 @@ export default function NewMemory() {
             </button>
           )}
           <input ref={fileRef} type="file" accept="image/*" onChange={onFile} className="hidden" />
+        </div>
+
+        <div>
+          <label className="text-xs uppercase tracking-[0.2em] text-[#7A7670] block mb-3">Voice note (optional)</label>
+          <VoiceRecorder value={voice} onChange={setVoice} />
         </div>
 
         <div className="pt-4 flex justify-end gap-3">

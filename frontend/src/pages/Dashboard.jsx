@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { BookHeart, Camera, MessagesSquare, Sparkles, Plus, ArrowRight } from "lucide-react";
+import { BookHeart, Camera, MessagesSquare, Sparkles, Plus, ArrowRight, Mic } from "lucide-react";
 
 const MOOD_COLOR = {
   joyful: "#F0C74A",
@@ -168,6 +168,11 @@ export default function Dashboard() {
                   {m.title}
                 </h3>
                 <p className="text-sm text-[#A3A09A] line-clamp-3">{m.content}</p>
+                {m.voice?.transcript && (
+                  <div className="flex items-center gap-1.5 mt-2 text-[10px] text-[#D4AF37]/80 uppercase tracking-widest">
+                    <Mic className="w-3 h-3" /> Voice note
+                  </div>
+                )}
               </div>
             </Link>
           ))}

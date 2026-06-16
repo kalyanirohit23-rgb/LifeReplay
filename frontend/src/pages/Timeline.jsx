@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/api";
-import { Plus, ImageIcon } from "lucide-react";
+import { Plus, ImageIcon, Mic } from "lucide-react";
 
 const MOOD_COLOR = {
   joyful: "#F0C74A",
@@ -128,6 +128,11 @@ export default function Timeline() {
                                 {t}
                               </span>
                             ))}
+                            {m.voice?.transcript && (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30 flex items-center gap-1">
+                                <Mic className="w-2.5 h-2.5" /> voice
+                              </span>
+                            )}
                           </div>
                         )}
                       </div>
