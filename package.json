@@ -1,0 +1,24 @@
+{
+  "name": "lifereplay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LifeReplay — capture, organize, and relive life memories with AI.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @lifereplay/backend & npm run dev --workspace @lifereplay/web",
+    "dev:backend": "npm run dev --workspace @lifereplay/backend",
+    "dev:web": "npm run dev --workspace @lifereplay/web",
+    "build": "npm run build --workspace @lifereplay/backend && npm run build --workspace @lifereplay/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:migrate": "npm run db:migrate --workspace @lifereplay/backend",
+    "db:seed": "npm run db:seed --workspace @lifereplay/backend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
